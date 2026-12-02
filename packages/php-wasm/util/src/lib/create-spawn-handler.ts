@@ -5,6 +5,7 @@ import { WritablePolyfill, type WriteCallback } from './writable-polyfill';
 type Listener = (...args: any[]) => any;
 
 export interface ProcessOptions {
+	shell?: boolean;
 	cwd?: string;
 	env?: Record<string, string>;
 }
@@ -40,8 +41,11 @@ export function createSpawnHandler(
 		// Give PHP a chance to register listeners
 		setTimeout(async () => {
 			let commandArray = [];
-			if (argsArray.length) {
-				commandArray = [command as string, ...argsArray];
+			if (
+				typeof command === 'string' &&
+				(argsArray.length || options.shell === false)
+			) {
+				commandArray = [command, ...argsArray];
 			} else if (typeof command === 'string') {
 				commandArray = splitShellCommand(command);
 			} else if (Array.isArray(command)) {

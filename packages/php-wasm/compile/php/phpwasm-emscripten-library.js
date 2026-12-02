@@ -536,7 +536,6 @@ const LibraryExample = {
 					 */
 					{
 						...options,
-						shell: true,
 						stdio: ['pipe', 'pipe', 'pipe'],
 					}
 				);
@@ -682,7 +681,8 @@ const LibraryExample = {
 		return Asyncify.handleAsync(async () => {
 			let cp;
 			try {
-				const options = {};
+				// proc_open() allocates argv for every array, including one with only the executable.
+				const options = { shell: argsPtr === 0 };
 				if (cwdstr !== null) {
 					options.cwd = cwdstr;
 				}

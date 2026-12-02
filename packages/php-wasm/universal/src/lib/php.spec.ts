@@ -213,6 +213,9 @@ describe('PHP spawn handlers', () => {
 			'sendmail handler'
 		);
 
+		await expect(php.cli(['sendmail -t'])).rejects.toThrow(
+			'generic handler'
+		);
 		await expect(php.cli(['pwd', '-P'])).rejects.toThrow('generic handler');
 	});
 

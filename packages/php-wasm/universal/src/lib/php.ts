@@ -319,23 +319,25 @@ export class PHP implements Disposable {
 		args: string[] = [],
 		options: any = {}
 	) {
-		const commandArray = Array.isArray(command)
-			? command
-			: args.length
-				? [command as string, ...args]
-				: splitShellCommand(command as string);
-		const commandSpawnHandler =
-			commandArray[0] &&
-			this.#commandSpawnHandlers.get(basename(commandArray[0]));
-		if (commandSpawnHandler) {
-			return (commandSpawnHandler as any)(
-				commandArray[0],
-				commandArray.slice(1),
-				options
-			);
-		}
-		if (this.#spawnHandler) {
-			return (this.#spawnHandler as any)(command, args, options);
+		// Split shell commands only to look up an override. The handler needs the original
+		// quoting and whitespace when it passes the command to a shell.
+		const isShellCommand =
+			typeof command === 'string' &&
+			!args.length &&
+			options.shell !== false;
+		const executable = Array.isArray(command)
+			? command[0]
+			: isShellCommand && this.#commandSpawnHandlers.size
+				? splitShellCommand(command)[0]
+				: command;
+		const handler =
+			(executable &&
+				this.#commandSpawnHandlers.get(basename(executable))) ||
+			this.#spawnHandler;
+		if (handler) {
+			return Array.isArray(command)
+				? handler(command[0], command.slice(1), options)
+				: handler(command, args, options);
 		}
 		// Throw the same error the Emscripten runtime used to throw when
 		// no Module["spawnProcess"] was provided. The PHP-side popen() and
@@ -1754,6 +1756,7 @@ export class PHP implements Disposable {
 		options: { env?: Record<string, string>; cwd?: string } = {}
 	): Promise<StreamedPHPResponse> {
 		const process = this.#dispatchSpawn(argv[0], argv.slice(1), {
+			shell: false,
 			env: options.env,
 			cwd: options.cwd ?? this.cwd(),
 		}) as ChildProcess;
