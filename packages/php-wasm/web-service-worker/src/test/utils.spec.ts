@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	cloneRequest,
 	convertFetchEventToPHPRequest,
@@ -124,6 +124,10 @@ describe('removeContentSecurityPolicyDirective', () => {
 });
 
 describe('convertFetchEventToPHPRequest', () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
 	it('serves the response when a PHP header value is not Latin-1', async () => {
 		// WordPress translates the X-WP-DeprecatedParam message, so with WP_DEBUG on and a
 		// non-Latin site language the value carries code points above U+00FF.
@@ -149,8 +153,8 @@ describe('convertFetchEventToPHPRequest', () => {
 		expect(response.status).toBe(200);
 		expect(await response.text()).toBe('[]');
 
-		// The header survives as the bytes PHP emitted, which is what a non-Playground
-		// WordPress server puts on the wire.
+		// The header goes out as the UTF-8 bytes PHP emitted, so decoding it back
+		// returns the original text.
 		const rawValue = response.headers.get('x-wp-deprecatedparam')!;
 		const bytes = Uint8Array.from(rawValue, (char) => char.charCodeAt(0));
 		expect(new TextDecoder().decode(bytes)).toBe(deprecationNotice);
