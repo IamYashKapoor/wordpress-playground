@@ -9,7 +9,6 @@ import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
 import type { RunCLIServer } from './run-cli';
 import { logger } from '@php-wasm/logger';
-import { toLatin1HeaderValue } from '@php-wasm/util';
 
 const exec = promisify(execCb);
 
@@ -136,7 +135,7 @@ async function handleStreamedResponse(
 	// Set response headers
 	res.statusCode = httpStatusCode;
 	for (const key in headers) {
-		res.setHeader(key, headers[key].map(toLatin1HeaderValue));
+		res.setHeader(key, headers[key]);
 	}
 
 	// Cast needed: Web ReadableStream and Node.js ReadableStream types differ

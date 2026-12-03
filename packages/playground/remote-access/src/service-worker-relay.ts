@@ -226,6 +226,20 @@ export function createRemoteAccessRelayResponse(
 		cookies?: string[];
 	}
 ): Response {
+	// Read the redirect target before encoding: URL() percent-encodes a JavaScript
+	// string as UTF-8, so an already-encoded value would be encoded twice.
+	// Matched case-insensitively, as the Headers lookup this replaced was.
+	const location = Object.entries(response.headers).find(
+		([name]) => name.toLowerCase() === 'location'
+	)?.[1];
+	if (isRedirectStatus(response.status) && location) {
+		let redirectTarget = new URL(location, requestUrl);
+		if (!isURLScoped(redirectTarget)) {
+			redirectTarget = setURLScope(redirectTarget, mapping.scope);
+		}
+		return Response.redirect(redirectTarget.toString(), response.status);
+	}
+
 	const headers = new Headers(
 		Object.fromEntries(
 			Object.entries(response.headers).map(([name, value]) => [
@@ -235,14 +249,6 @@ export function createRemoteAccessRelayResponse(
 		)
 	);
 	sanitizeRemoteAccessRelayResponseHeaders(headers);
-	const location = headers.get('location');
-	if (isRedirectStatus(response.status) && location) {
-		let redirectTarget = new URL(location, requestUrl);
-		if (!isURLScoped(redirectTarget)) {
-			redirectTarget = setURLScope(redirectTarget, mapping.scope);
-		}
-		return Response.redirect(redirectTarget.toString(), response.status);
-	}
 
 	const body = isNullBodyStatus(response.status)
 		? null

@@ -147,6 +147,50 @@ describe('remote access service worker relay helpers', () => {
 		);
 	});
 
+	it('percent-encodes a redirect target only once', async () => {
+		const response = createRemoteAccessRelayResponse(
+			'https://example.com/scope:default/wp-admin/edit.php',
+			{
+				scope: 'default',
+				sessionId: 'session-redirect-non-ascii',
+				interceptedRequests: 0,
+				expiresAt: Date.now() + 1000,
+			},
+			{
+				status: 302,
+				headers: { location: '/categoría/' },
+				body: new Uint8Array(),
+			}
+		);
+
+		expect(response.status).toBe(302);
+		expect(response.headers.get('location')).toBe(
+			'https://example.com/scope:default/categor%C3%ADa/'
+		);
+	});
+
+	it('serves a response whose header value is not Latin-1', async () => {
+		const response = createRemoteAccessRelayResponse(
+			'https://example.com/scope:default/wp-json/wp/v2/users',
+			{
+				scope: 'default',
+				sessionId: 'session-non-latin1',
+				interceptedRequests: 0,
+				expiresAt: Date.now() + 1000,
+			},
+			{
+				status: 200,
+				headers: { 'x-wp-deprecatedparam': 'パラメータは非推奨です' },
+				body: new Uint8Array(),
+			}
+		);
+
+		expect(response.status).toBe(200);
+		const rawValue = response.headers.get('x-wp-deprecatedparam')!;
+		const bytes = Uint8Array.from(rawValue, (char) => char.charCodeAt(0));
+		expect(new TextDecoder().decode(bytes)).toBe('パラメータは非推奨です');
+	});
+
 	it('does not attach a body to null-body responses', async () => {
 		const response = createRemoteAccessRelayResponse(
 			'https://example.com/scope:default/wp-admin/',
