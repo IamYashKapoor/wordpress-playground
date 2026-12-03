@@ -37,6 +37,8 @@ export * from './php-vars';
 
 export * from './sprintf';
 
+export * from './http-header-value';
+
 export function concatUint8Arrays(arrays: Uint8Array[]): Uint8Array {
 	let totalLength = 0;
 	arrays.forEach((a) => (totalLength += a.length));

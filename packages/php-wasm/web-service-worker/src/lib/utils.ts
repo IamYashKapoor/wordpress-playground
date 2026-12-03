@@ -4,6 +4,7 @@ declare const self: ServiceWorkerGlobalScope;
 import { awaitReply, getNextRequestId } from './messaging';
 import { getURLScope, isURLScoped, setURLScope } from '@php-wasm/scopes';
 import { portToStream } from '@php-wasm/universal';
+import { toLatin1HeaderValue } from '@php-wasm/util';
 
 /**
  * Converts a scoped fetch into a PHP request and returns its HTTP response.
@@ -171,7 +172,13 @@ export async function convertFetchEventToPHPRequest(
 	}
 
 	return new Response(responseBody as BodyInit | null, {
-		headers: phpResponse.headers,
+		headers: Object.fromEntries(
+			Object.entries(phpResponse.headers).map(([name, values]) => [
+				name,
+				// Joining matches what passing the array straight to Response() did.
+				(values as string[]).map(toLatin1HeaderValue).join(','),
+			])
+		),
 		status: phpResponse.httpStatusCode,
 	});
 }

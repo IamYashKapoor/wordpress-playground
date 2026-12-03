@@ -154,7 +154,7 @@ import {
 	broadcastMessageExpectReply,
 } from '@php-wasm/web-service-worker';
 import { wordPressRewriteRules } from '@wp-playground/wordpress';
-import { joinPaths } from '@php-wasm/util';
+import { joinPaths, toLatin1HeaderValue } from '@php-wasm/util';
 import { reportServiceWorkerMetrics } from '@php-wasm/logger';
 
 import {
@@ -952,7 +952,7 @@ async function getScopedWpDetails(
 				headers: Object.fromEntries(
 					Object.entries(result.headers).map(([name, values]) => [
 						name,
-						(values as string[]).join(', '),
+						toLatin1HeaderValue((values as string[]).join(', ')),
 					])
 				),
 			});

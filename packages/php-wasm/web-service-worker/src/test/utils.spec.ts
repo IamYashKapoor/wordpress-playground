@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
 	cloneRequest,
+	convertFetchEventToPHPRequest,
 	getRequestHeaders,
 	removeContentSecurityPolicyDirective,
 } from '../lib/utils';
@@ -119,5 +120,39 @@ describe('removeContentSecurityPolicyDirective', () => {
 			cspHeader
 		);
 		expect(filteredCspHeader).toBe("default-src 'self';");
+	});
+});
+
+describe('convertFetchEventToPHPRequest', () => {
+	it('serves the response when a PHP header value is not Latin-1', async () => {
+		// WordPress translates the X-WP-DeprecatedParam message, so with WP_DEBUG on and a
+		// non-Latin site language the value carries code points above U+00FF.
+		// The code under test reads the service worker global for a User-Agent fallback.
+		vi.stubGlobal('self', { navigator: { userAgent: 'test-agent' } });
+
+		const deprecationNotice = 'パラメータは非推奨です';
+		const request = new Request(
+			'http://localhost/scope:test-scope/wp-json/wp/v2/users'
+		);
+		const response = await convertFetchEventToPHPRequest(
+			{ request } as unknown as FetchEvent,
+			async () => ({
+				httpStatusCode: 200,
+				headers: {
+					'content-type': ['application/json'],
+					'x-wp-deprecatedparam': [deprecationNotice],
+				},
+				bytes: new TextEncoder().encode('[]'),
+			})
+		);
+
+		expect(response.status).toBe(200);
+		expect(await response.text()).toBe('[]');
+
+		// The header survives as the bytes PHP emitted, which is what a non-Playground
+		// WordPress server puts on the wire.
+		const rawValue = response.headers.get('x-wp-deprecatedparam')!;
+		const bytes = Uint8Array.from(rawValue, (char) => char.charCodeAt(0));
+		expect(new TextDecoder().decode(bytes)).toBe(deprecationNotice);
 	});
 });

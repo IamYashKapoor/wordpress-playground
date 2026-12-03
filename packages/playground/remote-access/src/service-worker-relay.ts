@@ -1,6 +1,7 @@
 /// <reference lib="WebWorker" />
 
 import { isURLScoped, removeURLScope, setURLScope } from '@php-wasm/scopes';
+import { toLatin1HeaderValue } from '@php-wasm/util';
 
 export type RemoteAccessRelayMapping = {
 	scope: string;
@@ -225,7 +226,14 @@ export function createRemoteAccessRelayResponse(
 		cookies?: string[];
 	}
 ): Response {
-	const headers = new Headers(response.headers);
+	const headers = new Headers(
+		Object.fromEntries(
+			Object.entries(response.headers).map(([name, value]) => [
+				name,
+				toLatin1HeaderValue(value),
+			])
+		)
+	);
 	sanitizeRemoteAccessRelayResponseHeaders(headers);
 	const location = headers.get('location');
 	if (isRedirectStatus(response.status) && location) {
