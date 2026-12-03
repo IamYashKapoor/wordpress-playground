@@ -169,6 +169,29 @@ describe('remote access service worker relay helpers', () => {
 		);
 	});
 
+	it('redirects to a target that is not Latin-1', async () => {
+		// This one threw at new Headers() before the encoding was added.
+		const response = createRemoteAccessRelayResponse(
+			'https://example.com/scope:default/wp-admin/edit.php',
+			{
+				scope: 'default',
+				sessionId: 'session-redirect-non-latin1',
+				interceptedRequests: 0,
+				expiresAt: Date.now() + 1000,
+			},
+			{
+				status: 302,
+				headers: { location: '/カテゴリ/' },
+				body: new Uint8Array(),
+			}
+		);
+
+		expect(response.status).toBe(302);
+		expect(response.headers.get('location')).toBe(
+			'https://example.com/scope:default/%E3%82%AB%E3%83%86%E3%82%B4%E3%83%AA/'
+		);
+	});
+
 	it('serves a response whose header value is not Latin-1', async () => {
 		const response = createRemoteAccessRelayResponse(
 			'https://example.com/scope:default/wp-json/wp/v2/users',

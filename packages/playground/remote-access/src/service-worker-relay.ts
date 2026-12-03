@@ -228,10 +228,7 @@ export function createRemoteAccessRelayResponse(
 ): Response {
 	// Read the redirect target before encoding: URL() percent-encodes a JavaScript
 	// string as UTF-8, so an already-encoded value would be encoded twice.
-	// Matched case-insensitively, as the Headers lookup this replaced was.
-	const location = Object.entries(response.headers).find(
-		([name]) => name.toLowerCase() === 'location'
-	)?.[1];
+	const location = response.headers['location'];
 	if (isRedirectStatus(response.status) && location) {
 		let redirectTarget = new URL(location, requestUrl);
 		if (!isURLScoped(redirectTarget)) {
